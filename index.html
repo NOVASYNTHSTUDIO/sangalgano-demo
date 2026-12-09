@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="it">
 <head>
 <meta charset="utf-8">
@@ -17,6 +17,9 @@
   #hint { font-size: 14px; color: #a8987a; max-width: 560px; line-height: 1.6; margin-top: 14px; }
   #fs { position: fixed; right: 14px; bottom: 14px; padding: 8px 14px; background: rgba(20,16,12,.7); color: #e8dcc4; border: 1px solid #6b5a40; border-radius: 6px; font: 14px Georgia, serif; cursor: pointer; display: none; z-index: 5; }
   #err { color: #ff9b8a; max-width: 560px; display: none; }
+  #rotate { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; padding: 30px; background: #0d0b09; font-size: 22px; z-index: 20; }
+  @media (orientation: portrait) { body.mobile #rotate { display: flex; } }
+  #apk { color: #d6b56d; }
 </style>
 </head>
 <body>
@@ -26,20 +29,33 @@
   <h2>Il Concerto ritrovato</h2>
   <div id="bar"><div id="fill"></div></div>
   <div id="pct">Caricamento 0%</div>
-  <div id="hint">Al primo avvio scarica circa 79 MB, poi resta in memoria nel browser.<br>
+  <div id="hint" class="pc">Al primo avvio scarica circa 79 MB, poi resta in memoria nel browser.<br>
     Comandi: W A S D per muoversi, mouse per guardare, clic o E per agire, Spazio per saltare,
     V per la terza persona, Maiusc per correre, Esc per liberare il mouse.<br>
     Consigliato: computer con Chrome, Edge o Firefox.</div>
+  <div id="hintm" style="display:none;font-size:14px;color:#a8987a;max-width:560px;line-height:1.6;margin-top:14px">
+    Versione per cellulare e tablet: al primo avvio scarica circa 52 MB (meglio con il Wi-Fi).<br>
+    Pollice sinistro: muoviti (spingi fino al bordo per correre). Pollice destro: trascina per guardare.<br>
+    Pulsanti: AZIONE per agire, SALTA, VISTA per la terza persona. Tieni il telefono in orizzontale.<br>
+    Preferisci l'app? <a id="apk" href="https://github.com/NOVASYNTHSTUDIO/sangalgano-demo/releases/latest/download/SanGalgano.apk">Scarica l'APK per Android</a></div>
   <div id="err"></div>
 </div>
 <button id="fs">Schermo intero</button>
+<div id="rotate">Gira il telefono in orizzontale &#8635;</div>
 <script>
   var canvas = document.getElementById("unity-canvas");
+  var mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+  var dir = mobile ? "Mobile/" : "Build/";
+  if (mobile) {
+    document.body.classList.add("mobile");
+    document.getElementById("hint").style.display = "none";
+    document.getElementById("hintm").style.display = "block";
+  }
   var config = {
     arguments: [],
-    dataUrl: "Build/public.data.unityweb",
-    frameworkUrl: "Build/public.framework.js.unityweb",
-    codeUrl: "Build/public.wasm.unityweb",
+    dataUrl: dir + (mobile ? "mobile" : "public") + ".data.unityweb",
+    frameworkUrl: dir + (mobile ? "mobile" : "public") + ".framework.js.unityweb",
+    codeUrl: dir + (mobile ? "mobile" : "public") + ".wasm.unityweb",
     streamingAssetsUrl: "StreamingAssets",
     companyName: "Lensini Brogi",
     productName: "San Galgano - Il Concerto ritrovato",
@@ -47,9 +63,9 @@
     autoSyncPersistentDataPath: true,
     showBanner: function (msg, type) { if (type == "error") console.error(msg); else console.warn(msg); }
   };
-  if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) config.devicePixelRatio = 1;
+  if (mobile) config.devicePixelRatio = 1;
   var s = document.createElement("script");
-  s.src = "Build/public.loader.js";
+  s.src = dir + (mobile ? "mobile" : "public") + ".loader.js";
   s.onload = function () {
     createUnityInstance(canvas, config, function (p) {
       document.getElementById("fill").style.width = (100 * p) + "%";
@@ -57,8 +73,9 @@
     }).then(function (inst) {
       document.getElementById("loader").style.display = "none";
       var fs = document.getElementById("fs");
-      fs.style.display = "block";
+      fs.style.display = mobile ? "none" : "block";
       fs.onclick = function () { inst.SetFullscreen(1); };
+      if (mobile) { canvas.addEventListener("touchstart", function () { if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function(){}); }, { once: true }); }
       canvas.focus();
     }).catch(function (m) {
       var e = document.getElementById("err");
@@ -70,4 +87,3 @@
 </script>
 </body>
 </html>
-
