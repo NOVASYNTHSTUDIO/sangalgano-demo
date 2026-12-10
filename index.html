@@ -7,7 +7,7 @@
 <link rel="icon" href="TemplateData/favicon.ico">
 <style>
   html, body { margin: 0; height: 100%; background: #0d0b09; overflow: hidden; font-family: Georgia, "Times New Roman", serif; color: #e8dcc4; }
-  #unity-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; background: #0d0b09; outline: none; }
+  #unity-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; background: #0d0b09; outline: none; }
   #loader { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: radial-gradient(circle at 50% 40%, #2a2118, #0d0b09 70%); text-align: center; padding: 20px; }
   #loader h1 { margin: 0; font-weight: normal; font-size: clamp(24px, 4vw, 44px); letter-spacing: .04em; }
   #loader h2 { margin: 0; font-weight: normal; font-style: italic; font-size: clamp(15px, 2vw, 20px); color: #bfae8c; }
@@ -75,7 +75,18 @@
       var fs = document.getElementById("fs");
       fs.style.display = mobile ? "none" : "block";
       fs.onclick = function () { inst.SetFullscreen(1); };
-      if (mobile) { canvas.addEventListener("touchstart", function () { if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function(){}); }, { once: true }); }
+      if (mobile) {
+        // full screen hides the browser bars; Chrome only allows it on touchend/click, not touchstart
+        var goFull = function () {
+          var el = document.documentElement;
+          if (document.fullscreenElement || !el.requestFullscreen) return;
+          el.requestFullscreen({ navigationUI: "hide" }).then(function () {
+            if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(function () {});
+          }).catch(function () {});
+        };
+        canvas.addEventListener("touchend", goFull);
+        canvas.addEventListener("click", goFull);
+      }
       canvas.focus();
     }).catch(function (m) {
       var e = document.getElementById("err");
